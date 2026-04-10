@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정렬 알고리즘 학습 도구</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8fafc; }
+        .card-node { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .comparing { border-color: #ef4444; border-width: 4px; transform: translateY(-10px); background-color: #fee2e2; }
+        .swapping { border-color: #3b82f6; border-width: 4px; background-color: #dbeafe; }
+        .sorted { background-color: #dcfce7; border-color: #22c55e; }
+        .highlight-min { border-color: #f59e0b; border-width: 4px; background-color: #fef3c7; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-2xl md:text-3xl font-bold">정렬 알고리즘 활동지 실습</h1>
+            <p class="mt-2 text-indigo-100">버블 정렬과 선택 정렬의 원리를 시각적으로 이해해 봅시다.</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex border-b">
+            <button onclick="switchTab('bubble')" id="tab-bubble" class="flex-1 py-4 font-bold text-center border-b-2 border-indigo-600 text-indigo-600">버블 정렬 (Bubble Sort)</button>
+            <button onclick="switchTab('selection')" id="tab-selection" class="flex-1 py-4 font-bold text-center text-gray-500 border-b-2 border-transparent hover:text-indigo-500">선택 정렬 (Selection Sort)</button>
+        </div>
+
+        <div class="p-6">
+            <!-- Problem Selection -->
+            <div class="mb-8">
+                <label class="block text-sm font-medium text-gray-700 mb-2">실습할 숫자 세트 선택 (활동지 내용)</label>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-2" id="problem-selector">
+                    <!-- Buttons will be injected here -->
+                </div>
+            </div>
+
+            <!-- Theory Box -->
+            <div id="theory-box" class="bg-blue-50 p-4 rounded-lg mb-8 border-l-4 border-blue-500">
+                <h3 class="font-bold text-blue-800 mb-1" id="theory-title">버블 정렬이란?</h3>
+                <p class="text-sm text-blue-700 leading-relaxed" id="theory-desc">
+                    인접한 두 개의 데이터를 비교하여 자리를 교환하는 방법입니다. 정렬 과정에서 큰 데이터가 뒤로 이동하는 모습이 거품이 수면 위로 올라오는 듯한 모습을 보입니다.
+                </p>
+            </div>
+
+            <!-- Visualization Area -->
+            <div class="bg-gray-50 p-8 rounded-xl border border-gray-200 mb-8 min-h-[200px] flex items-center justify-center relative">
+                <div id="array-container" class="flex gap-4 items-end justify-center h-48 w-full">
+                    <!-- Cards will be injected here -->
+                </div>
+                
+                <!-- Status Overlay -->
+                <div id="status-message" class="absolute top-2 left-1/2 -translate-x-1/2 bg-white px-4 py-1 rounded-full shadow-sm text-sm font-medium text-gray-600 border border-gray-100">
+                    정렬 준비 완료
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex flex-wrap gap-3 justify-center mb-8">
+                <button id="btn-reset" class="px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg font-bold transition-colors">초기화</button>
+                <button id="btn-step" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold transition-all shadow-md active:scale-95">다음 단계 (Step)</button>
+                <button id="btn-auto" class="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-bold transition-all shadow-md">자동 실행</button>
+            </div>
+
+            <!-- Stats Table -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-rose-50 p-4 rounded-xl border border-rose-100 text-center">
+                    <div class="text-rose-500 text-xs font-bold uppercase tracking-wider mb-1">비교 횟수</div>
+                    <div id="stat-compare" class="text-4xl font-black text-rose-600">0</div>
+                    <div class="text-rose-400 text-xs mt-1">회</div>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 text-center">
+                    <div class="text-blue-500 text-xs font-bold uppercase tracking-wider mb-1">교환 횟수</div>
+                    <div id="stat-swap" class="text-4xl font-black text-blue-600">0</div>
+                    <div class="text-blue-400 text-xs mt-1">회</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Footer -->
+        <div class="p-6 bg-gray-50 border-t text-center text-xs text-gray-500">
+            인천청라고등학교 정보 활동지 디지털 버전
+        </div>
+    </div>
+
+    <!-- Toast Notification for Completion -->
+    <div id="completion-toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl opacity-0 transition-opacity pointer-events-none">
+        정렬이 완료되었습니다! 🎉
+    </div>
+
+    <script>
+        const problems = [
+            { id: 1, data: [5, 2, 7, 3], label: "5, 2, 7, 3 버블 정렬" },
+            { id: 2, data: [3, 1, 9, 5], label: "3, 1, 9, 5 버블 정렬" },
+            { id: 3, data: [8, 4, 2, 1], label: "8, 4, 2, 1 버블 정력" },
+            { id: 4, data: [5, 9, 7, 3, 4], label: "5, 9, 7, 4, 3 버블 정렬" },
+            { id: 5, data: [3, 9, 1, 6, 2], label: "3, 9, 1, 6, 2 버블 정렬" }
+        ];
+
+        let currentAlgorithm = 'bubble';
+        let currentArray = [];
+        let originalArray = [];
+        let history = [];
+        let stepIndex = 0;
+        let compareCount = 0;
+        let swapCount = 0;
+        let isAutoRunning = false;
+        let autoInterval = null;
+
+        // UI Elements
+        const arrayContainer = document.getElementById('array-container');
+        const selector = document.getElementById('problem-selector');
+        const statCompare = document.getElementById('stat-compare');
+        const statSwap = document.getElementById('stat-swap');
+        const statusMsg = document.getElementById('status-message');
+        const toast = document.getElementById('completion-toast');
+
+        function init() {
+            // Generate problem buttons
+            problems.forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = "px-3 py-2 text-xs border rounded-lg hover:bg-gray-100 transition-colors bg-white";
+                btn.textContent = p.label;
+                btn.onclick = () => loadProblem(p);
+                btn.id = `btn-p-${p.id}`;
+                selector.appendChild(btn);
+            });
+
+            loadProblem(problems[0]);
+
+            document.getElementById('btn-step').onclick = nextStep;
+            document.getElementById('btn-reset').onclick = () => loadProblem({data: [...originalArray]});
+            document.getElementById('btn-auto').onclick = toggleAuto;
+        }
+
+        function switchTab(algo) {
+            currentAlgorithm = algo;
+            const bTab = document.getElementById('tab-bubble');
+            const sTab = document.getElementById('tab-selection');
+            const title = document.getElementById('theory-title');
+            const desc = document.getElementById('theory-desc');
+
+            if (algo === 'bubble') {
+                bTab.className = "flex-1 py-4 font-bold text-center border-b-2 border-indigo-600 text-indigo-600";
+                sTab.className = "flex-1 py-4 font-bold text-center text-gray-500 border-b-2 border-transparent hover:text-indigo-500";
+                title.textContent = "버블 정렬이란?";
+                desc.textContent = "인접한 두 개의 데이터를 비교하여 자리를 교환하는 방법입니다. 정렬 과정에서 큰 데이터가 뒤로 이동하는 모습이 거품이 수면 위로 올라오는 듯한 모습을 보입니다.";
+            } else {
+                sTab.className = "flex-1 py-4 font-bold text-center border-b-2 border-indigo-600 text-indigo-600";
+                bTab.className = "flex-1 py-4 font-bold text-center text-gray-500 border-b-2 border-transparent hover:text-indigo-500";
+                title.textContent = "선택 정렬이란?";
+                desc.textContent = "정렬되지 않은 데이터 중 최솟값을 찾아, 정렬되지 않은 부분의 가장 앞 데이터와 교환하는 방법입니다. 위치를 정해놓고 들어갈 값을 '선택'합니다. ① 최솟값 찾기 ② 정렬되지 않은 데이터와 최솟값 위치 교환 ";
+            }
+            loadProblem({data: [...originalArray]});
+        }
+
+        function loadProblem(p) {
+            stopAuto();
+            currentArray = [...p.data];
+            originalArray = [...p.data];
+            compareCount = 0;
+            swapCount = 0;
+            stepIndex = 0;
+            
+            // Generate step history for visualization
+            if (currentAlgorithm === 'bubble') {
+                generateBubbleSteps();
+            } else {
+                generateSelectionSteps();
+            }
+
+            updateStats();
+            renderArray();
+            statusMsg.textContent = "정렬 준비 완료";
+            
+            // Highlight active problem
+            problems.forEach(prob => {
+                const el = document.getElementById(`btn-p-${prob.id}`);
+                if (prob.data.toString() === originalArray.toString()) {
+                    el.classList.add('bg-indigo-50', 'border-indigo-500', 'text-indigo-700', 'font-bold');
+                } else {
+                    el.classList.remove('bg-indigo-50', 'border-indigo-500', 'text-indigo-700', 'font-bold');
+                }
+            });
+        }
+
+        function generateBubbleSteps() {
+            history = [];
+            let arr = [...currentArray];
+            let n = arr.length;
+            
+            for (let i = 0; i < n - 1; i++) {
+                for (let j = 0; j < n - i - 1; j++) {
+                    // Step: Comparing
+                    history.push({
+                        type: 'compare',
+                        indices: [j, j + 1],
+                        array: [...arr],
+                        msg: `${arr[j]}와(과) ${arr[j+1]} 비교 중`
+                    });
+
+                    if (arr[j] > arr[j + 1]) {
+                        // Step: Swapping
+                        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+                        history.push({
+                            type: 'swap',
+                            indices: [j, j + 1],
+                            array: [...arr],
+                            msg: `${arr[j+1]} > ${arr[j]} 이므로 교환!`
+                        });
+                    }
+                }
+                // End of pass
+                history.push({
+                    type: 'pass',
+                    sortedIndex: n - i - 1,
+                    array: [...arr],
+                    msg: `회전 완료: ${arr[n-i-1]} 정렬 확정`
+                });
+            }
+            history.push({ type: 'finish', array: [...arr], msg: "모든 정렬이 완료되었습니다." });
+        }
+
+        function generateSelectionSteps() {
+            history = [];
+            let arr = [...currentArray];
+            let n = arr.length;
+
+            for (let i = 0; i < n - 1; i++) {
+                let minIdx = i;
+                history.push({
+                    type: 'select-start',
+                    minIdx: i,
+                    array: [...arr],
+                    msg: `${i+1}번째 자리에 올 최솟값 찾는 중`
+                });
+
+                for (let j = i + 1; j < n; j++) {
+                    history.push({
+                        type: 'compare',
+                        indices: [minIdx, j],
+                        array: [...arr],
+                        msg: `현재 최솟값(${arr[minIdx]})과 ${arr[j]} 비교`
+                    });
+
+                    if (arr[j] < arr[minIdx]) {
+                        minIdx = j;
+                        history.push({
+                            type: 'new-min',
+                            minIdx: minIdx,
+                            array: [...arr],
+                            msg: `새로운 최솟값 발견: ${arr[minIdx]}`
+                        });
+                    }
+                }
+
+                if (minIdx !== i) {
+                    [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+                    history.push({
+                        type: 'swap',
+                        indices: [i, minIdx],
+                        array: [...arr],
+                        msg: `최솟값 ${arr[i]}을(를) ${i+1}번째 자리로 교환`
+                    });
+                }
+                history.push({
+                    type: 'pass',
+                    sortedIndex: i,
+                    array: [...arr],
+                    msg: `${i+1}번째 값 확정`
+                });
+            }
+            history.push({ type: 'finish', array: [...arr], msg: "모든 정렬이 완료되었습니다." });
+        }
+
+        function nextStep() {
+            if (stepIndex >= history.length) return;
+
+            const step = history[stepIndex];
+            currentArray = [...step.array];
+            
+            if (step.type === 'compare') compareCount++;
+            if (step.type === 'swap') swapCount++;
+            
+            statusMsg.textContent = step.msg;
+            renderArray(step);
+            updateStats();
+
+            stepIndex++;
+
+            if (step.type === 'finish') {
+                stopAuto();
+                showToast();
+            }
+        }
+
+        function renderArray(step = {}) {
+            arrayContainer.innerHTML = '';
+            const maxVal = Math.max(...originalArray, 10);
+            
+            currentArray.forEach((val, idx) => {
+                const card = document.createElement('div');
+                card.className = "card-node flex flex-col items-center justify-end group";
+                card.style.height = "100%";
+                
+                const bar = document.createElement('div');
+                // Calculate height relative to container
+                const hPercent = (val / maxVal) * 80 + 20;
+                bar.className = "w-10 md:w-14 bg-white border-2 border-gray-300 rounded-lg shadow-sm flex items-center justify-center text-xl font-black text-gray-700 mb-2 transition-all duration-300";
+                bar.style.height = `${hPercent}%`;
+                bar.textContent = val;
+
+                // Apply states
+                if (step.indices && step.indices.includes(idx)) {
+                    if (step.type === 'compare') bar.classList.add('comparing');
+                    if (step.type === 'swap') bar.classList.add('swapping');
+                }
+
+                if (currentAlgorithm === 'bubble') {
+                    // All elements from sortedIndex onwards are sorted
+                    const lastPass = history.slice(0, stepIndex + 1).filter(h => h.type === 'pass').pop();
+                    const fixedIdx = lastPass ? lastPass.sortedIndex : (step.type === 'finish' ? 0 : null);
+                    if (fixedIdx !== null && idx >= fixedIdx) bar.classList.add('sorted');
+                } else {
+                    // All elements up to sortedIndex are sorted
+                    const lastPass = history.slice(0, stepIndex + 1).filter(h => h.type === 'pass').pop();
+                    if (lastPass && idx <= lastPass.sortedIndex) bar.classList.add('sorted');
+                    if (step.minIdx === idx) bar.classList.add('highlight-min');
+                }
+
+                card.appendChild(bar);
+                
+                const label = document.createElement('span');
+                label.className = "text-[10px] text-gray-400 font-mono";
+                label.textContent = `idx:${idx}`;
+                card.appendChild(label);
+
+                arrayContainer.appendChild(card);
+            });
+        }
+
+        function updateStats() {
+            statCompare.textContent = compareCount;
+            statSwap.textContent = swapCount;
+        }
+
+        function toggleAuto() {
+            if (isAutoRunning) {
+                stopAuto();
+            } else {
+                startAuto();
+            }
+        }
+
+        function startAuto() {
+            if (stepIndex >= history.length) loadProblem({data: [...originalArray]});
+            isAutoRunning = true;
+            document.getElementById('btn-auto').textContent = "일시 정지";
+            document.getElementById('btn-auto').classList.replace('bg-emerald-500', 'bg-amber-500');
+            autoInterval = setInterval(() => {
+                if (stepIndex < history.length) {
+                    nextStep();
+                } else {
+                    stopAuto();
+                }
+            }, 800);
+        }
+
+        function stopAuto() {
+            isAutoRunning = false;
+            clearInterval(autoInterval);
+            document.getElementById('btn-auto').textContent = "자동 실행";
+            document.getElementById('btn-auto').classList.replace('bg-amber-500', 'bg-emerald-500');
+        }
+
+        function showToast() {
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
